@@ -65,8 +65,8 @@ struct CopyCoCopy: Sendable {
     var shortcutTitle: String { language == .simplifiedChinese ? "历史面板快捷键" : "History panel shortcut" }
     var shortcutHelp: String {
         language == .simplifiedChinese
-            ? "点击按钮后按下组合键，新快捷键会立即生效。密码输入框会启用系统 Secure Event Input，此时全局快捷键不可用，请改用菜单栏或离开密码框后再试。"
-            : "Press the button, then press a modifier key combination. The new shortcut takes effect immediately. Password fields enable Secure Event Input, which blocks global shortcuts — use the menu bar, or leave the field and try again."
+            ? "点击按钮后按下组合键，新快捷键会立即生效。如果某些系统授权弹窗禁用全局快捷键，可改用菜单栏打开历史记录。"
+            : "Press the button, then press a modifier key combination. The new shortcut takes effect immediately. If a system authentication prompt disables global shortcuts, use the menu bar instead."
     }
     var pressKeys: String { language == .simplifiedChinese ? "请按下按键…" : "Press keys…" }
     var cancel: String { language == .simplifiedChinese ? "取消" : "Cancel" }

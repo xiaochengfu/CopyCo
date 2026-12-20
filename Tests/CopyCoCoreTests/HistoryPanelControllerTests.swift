@@ -14,6 +14,118 @@ final class HistoryPanelControllerTests: XCTestCase {
         XCTAssertFalse(HistoryPanelController.shouldBeginPendingPaste(acceptsTextInput: nil, hasLiveDestination: true))
     }
 
+    func testPreflightPrefersCopyOnlyWhenAccessibilityIsNotTrusted() throws {
+        let destination = try runningApplication()
+        let snapshotWithoutAX = DestinationFocusSnapshot(
+            workspaceApplication: destination,
+            workspacePID: destination.processIdentifier,
+            axPID: nil,
+            acceptsTextInput: nil
+        )
+
+        XCTAssertEqual(
+            HistoryPanelController.pastePreflightAction(
+                accessibilityTrusted: false,
+                destinationPID: destination.processIdentifier,
+                isDestinationTerminated: false,
+                ownPID: destination.processIdentifier + 99,
+                focusSnapshot: snapshotWithoutAX
+            ),
+            .copyOnlyNeedsAccessibility
+        )
+    }
+
+    func testPreflightAllowsDirectPasteForWebInconclusiveOrMenuBarTransientAXFocus() throws {
+        let destination = try runningApplication()
+        let destinationPID = destination.processIdentifier
+        let ownPID = destinationPID + 99
+
+        let webContainerSnapshot = DestinationFocusSnapshot(
+            workspaceApplication: destination,
+            workspacePID: destinationPID,
+            axPID: destinationPID,
+            acceptsTextInput: nil
+        )
+        XCTAssertEqual(
+            HistoryPanelController.pastePreflightAction(
+                accessibilityTrusted: true,
+                destinationPID: destinationPID,
+                isDestinationTerminated: false,
+                ownPID: ownPID,
+                focusSnapshot: webContainerSnapshot
+            ),
+            .directPaste
+        )
+
+        let menuBarSnapshot = DestinationFocusSnapshot(
+            workspaceApplication: destination,
+            workspacePID: destinationPID,
+            axPID: ownPID,
+            acceptsTextInput: nil
+        )
+        XCTAssertEqual(
+            HistoryPanelController.pastePreflightAction(
+                accessibilityTrusted: true,
+                destinationPID: destinationPID,
+                isDestinationTerminated: false,
+                ownPID: ownPID,
+                focusSnapshot: menuBarSnapshot
+            ),
+            .directPaste
+        )
+    }
+
+    func testPreflightEntersPendingPasteForNonTextControlSelfOrSplitThirdPartyFocus() throws {
+        let destination = try runningApplication()
+        let destinationPID = destination.processIdentifier
+        let ownPID = destinationPID + 99
+
+        let buttonSnapshot = DestinationFocusSnapshot(
+            workspaceApplication: destination,
+            workspacePID: destinationPID,
+            axPID: destinationPID,
+            acceptsTextInput: false
+        )
+        XCTAssertEqual(
+            HistoryPanelController.pastePreflightAction(
+                accessibilityTrusted: true,
+                destinationPID: destinationPID,
+                isDestinationTerminated: false,
+                ownPID: ownPID,
+                focusSnapshot: buttonSnapshot
+            ),
+            .beginPendingPaste
+        )
+
+        let splitThirdPartySnapshot = DestinationFocusSnapshot(
+            workspaceApplication: destination,
+            workspacePID: destinationPID,
+            axPID: destinationPID + 1,
+            acceptsTextInput: true
+        )
+        XCTAssertEqual(
+            HistoryPanelController.pastePreflightAction(
+                accessibilityTrusted: true,
+                destinationPID: destinationPID,
+                isDestinationTerminated: false,
+                ownPID: ownPID,
+                focusSnapshot: splitThirdPartySnapshot
+            ),
+            .beginPendingPaste
+        )
+
+        XCTAssertEqual(
+            HistoryPanelController.pastePreflightAction(
+                accessibilityTrusted: true,
+                destinationPID: ownPID,
+                isDestinationTerminated: false,
+                ownPID: ownPID,
+                focusSnapshot: nil
+            ),
+            .beginPendingPaste
+        )
+    }
+
     func testPendingPasteReasonPrefersDestinationProblem() {
         XCTAssertEqual(
             HistoryPanelController.pendingPasteReason(hasLiveDestination: false, acceptsTextInput: true),

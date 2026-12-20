@@ -379,8 +379,45 @@ final class HistoryKeyboardRouterTests: XCTestCase {
     }
 
     @MainActor
-    func testHistoryPanelHidesWhenCopyCoLosesFocus() {
-        XCTAssertTrue(HistoryPanelController.hidesOnDeactivate)
+    func testHistoryPanelStaysVisibleAcrossDeactivationForNonActivatingPresentation() {
+        XCTAssertFalse(HistoryPanelController.hidesOnDeactivate)
+        XCTAssertEqual(HistoryPanelController.panelLevel, .popUpMenu)
+    }
+
+    @MainActor
+    func testHistoryPanelDismissesOnResignKeyOnlyWhenVisibleAndNotPasting() {
+        XCTAssertTrue(HistoryPanelController.shouldDismissOnResignKey(isPasting: false, isVisible: true))
+        XCTAssertFalse(HistoryPanelController.shouldDismissOnResignKey(isPasting: true, isVisible: true))
+        XCTAssertFalse(HistoryPanelController.shouldDismissOnResignKey(isPasting: false, isVisible: false))
+    }
+
+    @MainActor
+    func testHistoryPanelDismissesOnOutsideClickOnlyOutsidePanelFrame() {
+        let frame = NSRect(x: 100, y: 100, width: 600, height: 420)
+        XCTAssertFalse(HistoryPanelController.shouldDismissOnOutsideClick(
+            location: NSPoint(x: 200, y: 200),
+            panelFrame: frame,
+            isPasting: false,
+            isVisible: true
+        ))
+        XCTAssertTrue(HistoryPanelController.shouldDismissOnOutsideClick(
+            location: NSPoint(x: 20, y: 20),
+            panelFrame: frame,
+            isPasting: false,
+            isVisible: true
+        ))
+        XCTAssertFalse(HistoryPanelController.shouldDismissOnOutsideClick(
+            location: NSPoint(x: 20, y: 20),
+            panelFrame: frame,
+            isPasting: true,
+            isVisible: true
+        ))
+        XCTAssertFalse(HistoryPanelController.shouldDismissOnOutsideClick(
+            location: NSPoint(x: 20, y: 20),
+            panelFrame: frame,
+            isPasting: false,
+            isVisible: false
+        ))
     }
 
     private func makeKeyEvent(keyCode: UInt16, characters: String, modifierFlags: NSEvent.ModifierFlags = []) throws -> NSEvent {

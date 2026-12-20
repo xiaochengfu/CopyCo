@@ -338,13 +338,16 @@ final class PasteCoordinator {
         return true
     }
 
-    /// Reads role / editable / selected-text-range from a focused AX element
-    /// and classifies paste readiness. Password fields (`AXSecureTextField`)
-    /// typically reject selected-text-range probes; role detection keeps them
-    /// eligible for Command-V paste.
+    /// Reads role / subrole / editable / value-settability / selected-text-range
+    /// from a focused AX element and classifies paste readiness. Password fields
+    /// (`AXSecureTextField`) and browser/Electron web surfaces often omit
+    /// selected-text-range support; role, subrole, settability, and conservative
+    /// container handling keep them eligible for direct Command-V paste.
     static func classifyTextInputAcceptance(focusedElement: AXUIElement) -> Bool? {
         let role = copyStringAttribute(focusedElement, kAXRoleAttribute as CFString)
+        let subrole = copyStringAttribute(focusedElement, kAXSubroleAttribute as CFString)
         let isEditable = copyBoolAttribute(focusedElement, kAXIsEditableAttribute as CFString)
+        let isValueSettable = isAttributeSettable(focusedElement, kAXValueAttribute as CFString)
         var selectionRange: CFTypeRef?
         let selectionError = AXUIElementCopyAttributeValue(
             focusedElement,
@@ -364,9 +367,19 @@ final class PasteCoordinator {
         }
         return FocusedElementTextInput.acceptsTextInput(
             role: role,
+            subrole: subrole,
             isEditable: isEditable,
+            isValueSettable: isValueSettable,
             selection: selection
         )
+    }
+
+    private static func isAttributeSettable(_ element: AXUIElement, _ attribute: CFString) -> Bool? {
+        var settable = DarwinBoolean(false)
+        guard AXUIElementIsAttributeSettable(element, attribute, &settable) == .success else {
+            return nil
+        }
+        return settable.boolValue
     }
 
     private static func copyStringAttribute(_ element: AXUIElement, _ attribute: CFString) -> String? {
@@ -397,12 +410,14 @@ final class PasteCoordinator {
     ) {
         let workspacePID = snapshot.workspacePID.map(String.init) ?? "nil"
         let axPID = snapshot.axPID.map(String.init) ?? "nil"
+        let acceptsTextInput = snapshot.acceptsTextInput.map(String.init) ?? "nil"
         NSLog(
-            "CopyCo paste focus mismatch stage=%@ intendedPID=%d workspacePID=%@ axPID=%@",
+            "CopyCo paste focus mismatch stage=%@ intendedPID=%d workspacePID=%@ axPID=%@ acceptsTextInput=%@",
             stage,
             intendedPID,
             workspacePID,
-            axPID
+            axPID,
+            acceptsTextInput
         )
     }
 

@@ -74,9 +74,9 @@ CopyCo ignores concealed and transient pasteboards, configured excluded applicat
 
 ### Password fields and Secure Event Input
 
-macOS enables **Secure Event Input** while focus is in a password field. In that mode the system does not deliver Carbon global hot keys to other apps, so `⌥⌘C` (or your custom shortcut) cannot open CopyCo. This is an OS protection; CopyCo does not disable Secure Event Input.
+macOS enables **Secure Event Input** while focus is in a password field and blocks background apps from forcibly stealing application activation. CopyCo presents its history panel as a non-activating floating panel without disabling Secure Event Input, so the global shortcut can still open the panel over web and app password fields (system authentication prompts that disable global shortcuts at the OS level can still use the menu-bar **Show History** item).
 
-While Secure Event Input is active, CopyCo shows a menu-bar status explaining the limit. Use the menu-bar **Show History** item instead, or leave the password field and press the shortcut again. Pasting a history item into a password field still requires Accessibility permission; CopyCo treats secure text fields as valid paste targets even when Accessibility withholds selected-text-range details.
+Pasting a history item into a password field still requires Accessibility permission; CopyCo treats secure text fields as valid paste targets even when Accessibility withholds selected-text-range details.
 
 Supported entries include plain text, RTF/HTML, images, file URLs, and web URLs. Unsupported types and entries above the per-item limit are skipped. If a stored payload is missing or corrupt on a later launch, CopyCo drops that entry instead of attempting to paste incomplete data.
 

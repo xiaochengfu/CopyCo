@@ -17,6 +17,14 @@ final class FocusedElementTextInputTests: XCTestCase {
             ),
             true
         )
+        XCTAssertEqual(
+            FocusedElementTextInput.acceptsTextInput(
+                role: "AXGroup",
+                subrole: "AXSecureTextField",
+                selection: .selectionUnsupported
+            ),
+            true
+        )
     }
 
     func testOrdinaryTextRolesAcceptPasteWithoutSelectionSupport() {
@@ -32,24 +40,47 @@ final class FocusedElementTextInputTests: XCTestCase {
         }
     }
 
-    func testNonTextRoleWithUnsupportedSelectionIsNotAPasteTarget() {
-        XCTAssertEqual(
-            FocusedElementTextInput.acceptsTextInput(
-                role: "AXButton",
-                selection: .selectionUnsupported
-            ),
-            false
-        )
-        XCTAssertEqual(
+    func testNonTextControlsAreNotPasteTargetsEvenWithSettableValue() {
+        for role in ["AXButton", "AXCheckBox", "AXRadioButton", "AXSlider", "AXPopUpButton", "AXMenuItem", "AXLink", "AXImage"] {
+            XCTAssertEqual(
+                FocusedElementTextInput.acceptsTextInput(
+                    role: role,
+                    isValueSettable: true,
+                    selection: .selectionUnsupported
+                ),
+                false,
+                "Expected \(role) to be rejected as a non-text control"
+            )
+        }
+    }
+
+    func testWebElectronAndCustomContainersRemainInconclusiveInsteadOfBlockingPaste() {
+        for role in ["AXWebArea", "AXGroup", "AXScrollArea", "AXWindow", "AXUnknown"] {
+            XCTAssertNil(
+                FocusedElementTextInput.acceptsTextInput(
+                    role: role,
+                    selection: .selectionUnsupported
+                ),
+                "Expected \(role) to stay inconclusive when selection is unsupported"
+            )
+            XCTAssertNil(
+                FocusedElementTextInput.acceptsTextInput(
+                    role: role,
+                    isEditable: false,
+                    selection: .selectionUnsupported
+                ),
+                "Expected container \(role) with isEditable=false not to veto embedded inputs"
+            )
+        }
+        XCTAssertNil(
             FocusedElementTextInput.acceptsTextInput(
                 role: nil,
                 selection: .selectionUnsupported
-            ),
-            false
+            )
         )
     }
 
-    func testExplicitlyNonEditableElementIsRejectedEvenForTextRoles() {
+    func testExplicitlyNonEditableElementIsRejectedForTextAndLeafRoles() {
         XCTAssertEqual(
             FocusedElementTextInput.acceptsTextInput(
                 role: "AXTextField",
@@ -58,13 +89,37 @@ final class FocusedElementTextInputTests: XCTestCase {
             ),
             false
         )
+        XCTAssertEqual(
+            FocusedElementTextInput.acceptsTextInput(
+                role: "AXStaticText",
+                isEditable: false,
+                selection: .selectionUnsupported
+            ),
+            false
+        )
     }
 
-    func testSelectionSuccessStillAcceptsWithoutRecognizedRole() {
+    func testEditableOrSettableOrSelectionCapableCustomElementAcceptsPaste() {
         XCTAssertEqual(
             FocusedElementTextInput.acceptsTextInput(
                 role: "AXCustomText",
                 selection: .supportsSelection
+            ),
+            true
+        )
+        XCTAssertEqual(
+            FocusedElementTextInput.acceptsTextInput(
+                role: "AXGroup",
+                isEditable: true,
+                selection: .selectionUnsupported
+            ),
+            true
+        )
+        XCTAssertEqual(
+            FocusedElementTextInput.acceptsTextInput(
+                role: "AXCustomText",
+                isValueSettable: true,
+                selection: .selectionUnsupported
             ),
             true
         )

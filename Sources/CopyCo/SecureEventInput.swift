@@ -2,8 +2,9 @@ import Carbon.HIToolbox
 import Foundation
 
 /// Observes macOS Secure Event Input, which password fields enable so other
-/// processes cannot observe keystrokes. Carbon global hot keys are not
-/// delivered while it is active; CopyCo must not disable it.
+/// processes cannot observe keystrokes via event taps. Carbon global hot keys
+/// still fire, while CopyCo presents a non-activating panel so it does not
+/// fight macOS activation locks or disable Secure Event Input.
 enum SecureEventInput {
     static func isEnabled(
         probe: () -> Bool = { IsSecureEventInputEnabled() }
